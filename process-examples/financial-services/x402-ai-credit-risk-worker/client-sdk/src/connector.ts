@@ -120,6 +120,16 @@ export class FluxnovaX402Connector {
   ): Promise<{ token: string; receipt: SettlementReceipt }> {
     this.verifyBudget(processInstanceId, challenge.amount);
 
+    if (
+      this.policy.allowedRails &&
+      this.policy.allowedRails.length > 0 &&
+      !this.policy.allowedRails.includes(challenge.network as any)
+    ) {
+      throw new Error(
+        `[SpendPolicyViolation] Settlement network '${challenge.network}' is not in allowedRails (${this.policy.allowedRails.join(', ')})`
+      );
+    }
+
     let authorizationToken: string;
     if (this.policy.signer) {
       authorizationToken = await this.policy.signer(challenge);

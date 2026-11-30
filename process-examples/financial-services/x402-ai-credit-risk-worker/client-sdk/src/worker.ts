@@ -27,7 +27,6 @@ export class FluxnovaX402Worker {
     httpClient: (url: string, init?: RequestInit) => Promise<Response>;
   };
   private connector: FluxnovaX402Connector;
-  private isRunning = false;
 
   constructor(options: WorkerOptions) {
     this.options = {
@@ -39,6 +38,81 @@ export class FluxnovaX402Worker {
       httpClient: options.httpClient || fetch
     };
     this.connector = new FluxnovaX402Connector(options.spendPolicy);
+  }
+
+  /**
+   * Fetches and locks external tasks for the configured topic from the Fluxnova REST API.
+   */
+  public async fetchAndLock(maxTasks = 1): Promise<FluxnovaExternalTask[]> {
+    const res = await this.options.httpClient(`${this.options.engineUrl}/external-task/fetchAndLock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workerId: this.options.workerId,
+        maxTasks,
+        topics: [
+          {
+            topicName: this.options.topic,
+            lockDuration: this.options.lockDurationMs
+          }
+        ]
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error(`Fluxnova fetchAndLock failed with status ${res.status}: ${res.statusText}`);
+    }
+
+    return (await res.json()) as FluxnovaExternalTask[];
+  }
+
+  /**
+   * Completes a locked external task in the Fluxnova engine with resulting process variables.
+   */
+  public async completeTask(taskId: string, variables: FluxnovaProcessVariables): Promise<void> {
+    const res = await this.options.httpClient(
+      `${this.options.engineUrl}/external-task/${encodeURIComponent(taskId)}/complete`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workerId: this.options.workerId,
+          variables
+        })
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error(`Fluxnova complete failed for task '${taskId}' with status ${res.status}: ${res.statusText}`);
+    }
+  }
+
+  /**
+   * Reports an external task failure back to the Fluxnova engine.
+   */
+  public async handleFailure(
+    taskId: string,
+    errorMessage: string,
+    retries = 0,
+    retryTimeout = 0
+  ): Promise<void> {
+    const res = await this.options.httpClient(
+      `${this.options.engineUrl}/external-task/${encodeURIComponent(taskId)}/failure`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workerId: this.options.workerId,
+          errorMessage,
+          retries,
+          retryTimeout
+        })
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error(`Fluxnova handleFailure failed for task '${taskId}' with status ${res.status}: ${res.statusText}`);
+    }
   }
 
   /**

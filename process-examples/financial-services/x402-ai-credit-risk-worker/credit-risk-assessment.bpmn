@@ -53,9 +53,9 @@
         ${task_output.prop("riskScore").numberValue() >= 700}
       </bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_ManualReview" name="Score < 700" sourceRef="Gateway_RiskCheck" targetRef="Task_ManualComplianceReview">
+    <bpmn:sequenceFlow id="Flow_ManualReview" name="Score &lt; 700" sourceRef="Gateway_RiskCheck" targetRef="Task_ManualComplianceReview">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-        ${task_output.prop("riskScore").numberValue() < 700}
+        ${task_output.prop("riskScore").numberValue() &lt; 700}
       </bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="Task_ManualComplianceReview" targetRef="EndEvent_ReviewComplete" />

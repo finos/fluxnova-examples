@@ -11,8 +11,8 @@
  * (C) 2026 Corrente Applied Cryptography Group / FINOS Community (Apache-2.0)
  */
 
-import { FluxnovaX402Worker } from '../../clients/typescript/src/index.js';
-import type { FluxnovaExternalTask } from '../../clients/typescript/src/types.js';
+import { FluxnovaX402Worker } from './client-sdk/src/index.js';
+import type { FluxnovaExternalTask } from './client-sdk/src/types.js';
 
 async function main() {
   console.log('='.repeat(72));
@@ -25,14 +25,14 @@ async function main() {
   const spendPolicy = {
     maxSingleSpendUsd: '0.10',
     maxCumulativeSpendUsd: '1.00',
-    payerAddress: '7X62YXQKALGOENTERPRISETESTNETNP64',
+    payerAddress: 'INSTITUTIONAL_PAYER_ACCOUNT_01',
     allowedRails: ['xrpl' as const, 'stellar' as const, 'base' as const, 'simulated' as const]
   };
 
   console.log('📋 Loaded Process Spend Policy:');
   console.log(`   - Max Single Task Spend:     $${spendPolicy.maxSingleSpendUsd}`);
   console.log(`   - Max Cumulative Spend:      $${spendPolicy.maxCumulativeSpendUsd}`);
-  console.log(`   - Payer Institutional Vault: ${spendPolicy.payerAddress}`);
+  console.log(`   - Payer Account:             ${spendPolicy.payerAddress}`);
   console.log();
 
   // Mock AI Inference Service state
@@ -53,7 +53,7 @@ async function main() {
         statusText: 'Payment Required',
         headers: {
           'Content-Type': 'application/json',
-          'WWW-Authenticate': 'x402 resource="' + mockAiEndpoint + '", amount="0.05", asset="USDC", network="xrpl", recipient="AI_MERCHANT_AGENT_VAULT", nonce="mock-nonce-44819"'
+          'WWW-Authenticate': 'x402 resource="' + mockAiEndpoint + '", amount="0.05", asset="USDC", network="xrpl", recipient="AI_MERCHANT_AGENT_ACCOUNT", nonce="mock-nonce-44819"'
         }
       });
     }
@@ -66,7 +66,7 @@ async function main() {
       ratingGrade: 'AA-',
       recommendation: 'APPROVE',
       confidence: 0.942,
-      modelAttestation: 'corbel.enclave.tdx:quote-sha256-verified',
+      modelAttestation: 'enclave.attestation:sha256-verified',
       timestamp: new Date().toISOString()
     }), {
       status: 200,
@@ -123,9 +123,9 @@ async function main() {
     console.log(`   - Confidence:     ${(result.data.confidence * 100).toFixed(1)}%`);
     console.log();
     console.log('🔒 Cryptographic Settlement Audit (Bound to BPMN Engine Variables):');
-    console.log(`   - Cost:           $${result.variables['x402_settlement_cost_usd']?.value}`);
+    console.log(`   - Cost:           $${result.variables['x402_settlement_amount']?.value}`);
     console.log(`   - Status:         ${result.variables['x402_settlement_status']?.value}`);
-    console.log(`   - Tx Hash:        ${result.variables['x402_settlement_tx_hash']?.value}`);
+    console.log(`   - Tx Hash:        ${result.variables['x402_settlement_tx']?.value}`);
     console.log(`   - SCITT Anchor:   ${result.variables['x402_settlement_scitt_anchor']?.value}`);
     console.log();
   } else {

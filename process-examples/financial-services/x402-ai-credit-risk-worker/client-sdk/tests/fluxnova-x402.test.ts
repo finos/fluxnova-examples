@@ -5,7 +5,7 @@ describe('FINOS Fluxnova x402 Connector & Worker', () => {
   const testPolicy = {
     maxSingleSpendUsd: '0.05',
     maxCumulativeSpendUsd: '0.15',
-    payerAddress: '7X62YXQKALGOENTERPRISETESTNETNP64'
+    payerAddress: 'INSTITUTIONAL_PAYER_ACCOUNT_01'
   };
 
   it('correctly parses RFC 9110 HTTP 402 challenges from WWW-Authenticate header', () => {
@@ -150,5 +150,74 @@ describe('FINOS Fluxnova x402 Connector & Worker', () => {
     expect(result.receipt?.amount).toBe('0.025');
     expect(result.variables.x402_settlement_status.value).toBe('settled');
     expect(result.variables.x402_settlement_scitt_anchor.value).toMatch(/^x402ev\/1:sha256:/);
+  });
+
+  it('rejects challenges requesting a network outside allowedRails', async () => {
+    const connector = new FluxnovaX402Connector({
+      ...testPolicy,
+      allowedRails: ['xrpl']
+    });
+
+    await expect(
+      connector.settleChallenge('proc_rail_check', {
+        resource: 'https://ai.example.com/score',
+        amount: '0.02',
+        asset: 'USDC',
+        network: 'base',
+        recipient: 'AGENT_NODE_ACCOUNT',
+        nonce: 'rail_nonce_1'
+      })
+    ).rejects.toThrow(/not in allowedRails/);
+  });
+
+  it('calls Fluxnova external-task REST endpoints for fetchAndLock, completeTask, and handleFailure', async () => {
+    const calls: { url: string; body: any }[] = [];
+    const mockEngineHttp = async (url: string, init?: RequestInit): Promise<Response> => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
+      if (url.endsWith('/external-task/fetchAndLock')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'task_900',
+              workerId: 'worker_rest_1',
+              topicName: 'ai-credit-assessment',
+              processInstanceId: 'proc_900',
+              variables: {}
+            }
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      return new Response(null, { status: 204 });
+    };
+
+    const worker = new FluxnovaX402Worker({
+      engineUrl: 'http://localhost:8080/engine-rest/',
+      workerId: 'worker_rest_1',
+      topic: 'ai-credit-assessment',
+      lockDurationMs: 45000,
+      spendPolicy: testPolicy,
+      httpClient: mockEngineHttp
+    });
+
+    const tasks = await worker.fetchAndLock(2);
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].id).toBe('task_900');
+
+    await worker.completeTask('task_900', {
+      x402_settlement_status: { type: 'String', value: 'settled' }
+    });
+    await worker.handleFailure('task_900', 'Spend limit exceeded', 0, 0);
+
+    expect(calls.map(c => c.url)).toEqual([
+      'http://localhost:8080/engine-rest/external-task/fetchAndLock',
+      'http://localhost:8080/engine-rest/external-task/task_900/complete',
+      'http://localhost:8080/engine-rest/external-task/task_900/failure'
+    ]);
+    expect(calls[0].body).toEqual({
+      workerId: 'worker_rest_1',
+      maxTasks: 2,
+      topics: [{ topicName: 'ai-credit-assessment', lockDuration: 45000 }]
+    });
   });
 });

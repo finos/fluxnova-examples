@@ -1,5 +1,5 @@
 /**
- * Type definitions for @correntelabs/fluxnova-x402
+ * Type definitions for the Fluxnova x402 External Task Worker example
  * FINOS Fluxnova BPMN & x402 Micropayment Integration
  */
 
