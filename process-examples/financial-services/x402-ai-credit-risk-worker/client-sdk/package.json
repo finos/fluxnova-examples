@@ -1,0 +1,37 @@
+{
+  "name": "fluxnova-x402-credit-risk-worker-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FINOS Fluxnova Example TypeScript x402 HTTP Connector & External Task Worker for AI Agent Micro-Metering",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "demo": "tsx ../index.ts"
+  },
+  "keywords": [
+    "finos",
+    "fluxnova",
+    "bpmn",
+    "workflow",
+    "x402",
+    "ai-agents",
+    "fintech"
+  ],
+  "author": "FINOS Fluxnova Community & Corrente Labs",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/finos/fluxnova-examples.git",
+    "directory": "process-examples/financial-services/x402-ai-credit-risk-worker/client-sdk"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
