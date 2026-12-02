@@ -2,6 +2,8 @@
 
 # Fluxnova Examples
 
+- [Monitoring with Prometheus and Grafana](monitoring/README.md): dashboard and ready-to-run setup for Fluxnova engine metrics.
+
 ## Contributing
 
 Please see our [contribution guidelines](CONTRIBUTING.md) for how to raise issues and how to contribute code to our project.
