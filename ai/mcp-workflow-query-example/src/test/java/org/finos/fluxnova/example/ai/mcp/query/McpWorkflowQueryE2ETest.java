@@ -69,7 +69,7 @@ class McpWorkflowQueryE2ETest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void listsQueryToolsWithQueryDtoSchemaAndHonoursExclusions() {
+  void listsQueryToolsWithQueryDtoSchemaAndHonoursTogglesAndExclusions() {
     Map<String, Tool> tools = client.listTools().tools().stream()
         .collect(Collectors.toMap(Tool::name, t -> t));
 
@@ -77,6 +77,11 @@ class McpWorkflowQueryE2ETest {
         "queryProcessDefinitions", "queryProcessInstances", "queryTasks", "queryExternalTasks",
         "queryIncidents", "queryVariableInstances", "queryHistoricProcessInstances", "queryUsers",
         "queryDecisionDefinitions", "getProcessModelXml", "getDecisionModelXml");
+    // identity tools are off by default in the plugin; application.yaml opts in
+    assertThat(tools.keySet()).contains("queryUsers", "queryGroups", "queryTenants");
+    // authorization, filter and case-service tools are off by default and the example does not enable them
+    assertThat(tools.keySet()).doesNotContain(
+        "queryAuthorizations", "queryFilters", "queryCaseInstances", "queryCaseExecutions");
     // excluded via fluxnova.mcp.query.tools.exclude in application.yaml
     assertThat(tools).doesNotContainKey("querySchemaLog");
 
@@ -141,9 +146,11 @@ class McpWorkflowQueryE2ETest {
   }
 
   @Test
-  void readsProcessVariables() {
+  void readsProcessVariableValues() {
+    // values are returned because application.yaml sets fluxnova.mcp.query.variable-values.enabled=true
     var variables = callForList("queryVariableInstances", Map.of("variableName", "customerTier"));
     assertThat(variables).hasSize(3)
+        .allSatisfy(v -> assertThat(v).containsEntry("valueOmitted", false))
         .extracting(v -> v.get("value"))
         .containsExactlyInAnyOrder("Gold", "Silver", "Bronze");
   }
@@ -171,6 +178,15 @@ class McpWorkflowQueryE2ETest {
     var history = callForList("queryHistoricProcessInstances",
         Map.of("processDefinitionKey", OrderDataSeeder.PROCESS_KEY));
     assertThat(history).hasSize(3);
+  }
+
+  @Test
+  void readsHistoricVariableValues() {
+    var variables = callForList("queryHistoricVariableInstances", Map.of("variableName", "customerTier"));
+    assertThat(variables).hasSize(3)
+        .allSatisfy(v -> assertThat(v).containsEntry("valueOmitted", false))
+        .extracting(v -> v.get("value"))
+        .containsExactlyInAnyOrder("Gold", "Silver", "Bronze");
   }
 
   // ---- identity ----

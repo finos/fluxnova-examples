@@ -28,6 +28,13 @@ fluxnova:
     query:
       # Absolute ceiling on results returned by any query tool call
       max-results: 50
+      # The identity tools and variable values are off by default in the plugin. They are switched on here
+      # because this is a local demo with seeded data; see the plugin README's Security section before doing
+      # the same elsewhere. The authorization, filter and case-service tools stay off (plugin default).
+      variable-values:
+        enabled: true
       tools:
+        identity:
+          enabled: true
         # Example: hide a tool the LLM does not need
         exclude: querySchemaLog
