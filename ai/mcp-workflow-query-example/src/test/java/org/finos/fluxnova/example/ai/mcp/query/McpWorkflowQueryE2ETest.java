@@ -75,13 +75,16 @@ class McpWorkflowQueryE2ETest {
 
     assertThat(tools.keySet()).contains(
         "queryProcessDefinitions", "queryProcessInstances", "queryTasks", "queryExternalTasks",
-        "queryIncidents", "queryVariableInstances", "queryHistoricProcessInstances", "queryUsers",
+        "queryIncidents", "queryVariableInstances", "queryHistoricProcessInstances",
         "queryDecisionDefinitions", "getProcessModelXml", "getDecisionModelXml");
     // identity tools are off by default in the plugin; application.yaml opts in
     assertThat(tools.keySet()).contains("queryUsers", "queryGroups", "queryTenants");
-    // authorization, filter and case-service tools are off by default and the example does not enable them
+    // authorization and filter tools are off by default and the example does not enable them
+    assertThat(tools.keySet()).doesNotContain("queryAuthorizations", "queryFilters");
+    // case-service is off by default too, which hides every CMMN tool
     assertThat(tools.keySet()).doesNotContain(
-        "queryAuthorizations", "queryFilters", "queryCaseInstances", "queryCaseExecutions");
+        "queryCaseInstances", "queryCaseExecutions", "queryCaseDefinitions", "queryHistoricCaseInstances",
+        "queryHistoricCaseActivityInstances", "getCaseModelXml");
     // excluded via fluxnova.mcp.query.tools.exclude in application.yaml
     assertThat(tools).doesNotContainKey("querySchemaLog");
 
