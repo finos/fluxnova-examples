@@ -1,4 +1,4 @@
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.10-eclipse-temurin-21 AS builder
 WORKDIR /workspace
 COPY mcp-client ./mcp-client
 RUN mvn -f mcp-client/pom.xml clean package -DskipTests

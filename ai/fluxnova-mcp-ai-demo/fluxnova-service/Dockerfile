@@ -1,5 +1,5 @@
 ## Build stage
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:3.10-eclipse-temurin-21 AS builder
 WORKDIR /workspace
 
 COPY fluxnova-service/pom.xml ./fluxnova-service/pom.xml
